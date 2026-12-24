@@ -1,4 +1,4 @@
-import { LevelOneArena } from "./arena.js";
+import { LevelOneArena, LevelTwoArena } from "./arena.js";
 import { Player } from "./player.js";
 import { Enemy } from "./enemy.js";
 
@@ -19,7 +19,7 @@ export class DashHunterGame {
 
     this.width = canvas.width;
     this.height = canvas.height;
-    this.arena = new LevelOneArena(this.width, this.height);
+    this.arena = this.createArena(this.level);
 
     this.state = GAME_STATES.MENU;
     this.level = 1;
@@ -28,7 +28,7 @@ export class DashHunterGame {
     this.lastTime = 0;
     this.spawnTimer = 0;
 
-    this.player = new Player(this.arena.bounds);
+    this.player = new Player(this.arena.bounds, this.arena.obstacles);
     this.targets = [];
     this.particles = [];
     this.eliminations = [];
@@ -86,11 +86,18 @@ export class DashHunterGame {
     ];
   }
 
+  createArena(level) {
+    return level === 1
+      ? new LevelOneArena(this.width, this.height)
+      : new LevelTwoArena(this.width, this.height);
+  }
+
   reset() {
+    this.arena = this.createArena(this.level);
     this.score = 0;
     this.elapsedTime = 0;
     this.spawnTimer = 0;
-    this.player = new Player(this.arena.bounds);
+    this.player = new Player(this.arena.bounds, this.arena.obstacles);
     this.targets = [];
     this.particles = [];
     this.eliminations = [];
@@ -171,7 +178,9 @@ export class DashHunterGame {
   spawnTarget() {
     const point = this.spawnPoints[this.spawnIndex % this.spawnPoints.length];
     this.spawnIndex += 1;
-    this.targets.push(new Enemy(point.x, point.y, this.arena.bounds));
+    this.targets.push(
+      new Enemy(point.x, point.y, this.arena.bounds, this.arena.obstacles)
+    );
   }
 
   checkSpriteCollision(a, b) {
@@ -308,7 +317,9 @@ export class DashHunterGame {
     this.drawEntities(ctx);
 
     if (this.state === GAME_STATES.PLAYING) {
-      this.drawTrainingPrompt(ctx);
+      if (this.level === 1) {
+        this.drawTrainingPrompt(ctx);
+      }
     } else {
       this.drawOverlay(ctx);
     }

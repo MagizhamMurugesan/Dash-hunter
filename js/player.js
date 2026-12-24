@@ -1,6 +1,7 @@
 export class Player {
-  constructor(bounds) {
+  constructor(bounds, obstacles = []) {
     this.bounds = bounds;
+    this.obstacles = obstacles;
     this.radius = 15;
 
     this.x = (bounds.left + bounds.right) / 2;
@@ -109,6 +110,20 @@ export class Player {
     } else if (this.y + this.radius > bottom) {
       this.y = bottom - this.radius;
       this.vy = 0;
+    }
+
+    for (const obs of this.obstacles) {
+      const closestX = Math.max(obs.x, Math.min(this.x, obs.x + obs.w));
+      const closestY = Math.max(obs.y, Math.min(this.y, obs.y + obs.h));
+      const dx = this.x - closestX;
+      const dy = this.y - closestY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < this.radius && dist > 0) {
+        const overlap = this.radius - dist;
+        this.x += (dx / dist) * overlap;
+        this.y += (dy / dist) * overlap;
+      }
     }
   }
 

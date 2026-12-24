@@ -12,6 +12,7 @@ export class LevelOneArena {
     };
 
     this.groundY = this.bounds.bottom;
+    this.obstacles = [];
   }
 
   draw(ctx) {
@@ -140,6 +141,51 @@ export class LevelOneArena {
       ctx.lineTo(cx, cy);
       ctx.lineTo(cx, cy + dy * bracket);
       ctx.stroke();
+    }
+  }
+}
+
+export class LevelTwoArena extends LevelOneArena {
+  constructor(width, height) {
+    super(width, height);
+    const { left, top, right, bottom } = this.bounds;
+    const midX = (left + right) / 2;
+    const midY = (top + bottom) / 2;
+
+    // Symmetrical obstacles creating narrower lanes and dash corridors
+    this.obstacles = [
+      { x: midX - 180, y: midY - 95, w: 44, h: 190 },
+      { x: midX + 136, y: midY - 95, w: 44, h: 190 },
+      { x: midX - 55, y: top + 60, w: 110, h: 32 },
+      { x: midX - 55, y: bottom - 92, w: 110, h: 32 },
+    ];
+  }
+
+  drawBackgroundDecorations(ctx) {
+    super.drawBackgroundDecorations(ctx);
+    ctx.save();
+    ctx.fillStyle = "#0b1120";
+    ctx.fillRect(this.width / 2 - 120, this.bounds.top + 18, 240, 22);
+    ctx.textAlign = "center";
+    ctx.font = "700 13px Segoe UI, sans-serif";
+    ctx.fillStyle = "rgba(244, 63, 94, 0.32)";
+    ctx.fillText("LEVEL 02  //  GAUNTLET ARENA", this.width / 2, this.bounds.top + 34);
+    ctx.restore();
+  }
+
+  draw(ctx) {
+    super.draw(ctx);
+    this.drawObstacles(ctx);
+  }
+
+  drawObstacles(ctx) {
+    for (const obs of this.obstacles) {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+      ctx.strokeStyle = "rgba(244, 63, 94, 0.6)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
     }
   }
 }

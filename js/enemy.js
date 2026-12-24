@@ -1,8 +1,9 @@
 export class Enemy {
-  constructor(x, y, bounds) {
+  constructor(x, y, bounds, obstacles = []) {
     this.x = x;
     this.y = y;
     this.bounds = bounds;
+    this.obstacles = obstacles;
     this.radius = 13;
 
     this.chaseSpeed = 62;
@@ -39,6 +40,20 @@ export class Enemy {
     const { left, right, top, bottom } = this.bounds;
     this.x = Math.max(left + this.radius, Math.min(right - this.radius, this.x));
     this.y = Math.max(top + this.radius, Math.min(bottom - this.radius, this.y));
+
+    for (const obs of this.obstacles) {
+      const closestX = Math.max(obs.x, Math.min(this.x, obs.x + obs.w));
+      const closestY = Math.max(obs.y, Math.min(this.y, obs.y + obs.h));
+      const dx = this.x - closestX;
+      const dy = this.y - closestY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < this.radius && dist > 0) {
+        const overlap = this.radius - dist;
+        this.x += (dx / dist) * overlap;
+        this.y += (dy / dist) * overlap;
+      }
+    }
 
     this.animTime += dt * (this.state === "CHASE" ? 7 : 3);
   }
