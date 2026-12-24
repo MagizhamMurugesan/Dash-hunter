@@ -28,7 +28,7 @@ export class DashHunterGame {
     this.lastTime = 0;
     this.spawnTimer = 0;
 
-    this.player = new Player(this.arena.bounds, this.arena.obstacles);
+    this.player = new Player(this.arena.bounds, this.arena.getAllObstacles());
     this.targets = [];
     this.particles = [];
     this.eliminations = [];
@@ -97,7 +97,7 @@ export class DashHunterGame {
     this.score = 0;
     this.elapsedTime = 0;
     this.spawnTimer = 0;
-    this.player = new Player(this.arena.bounds, this.arena.obstacles);
+    this.player = new Player(this.arena.bounds, this.arena.getAllObstacles());
     this.targets = [];
     this.particles = [];
     this.eliminations = [];
@@ -158,6 +158,8 @@ export class DashHunterGame {
     }
 
     this.elapsedTime += dt;
+    this.arena.update(dt);
+    this.player.obstacles = this.arena.getAllObstacles();
     this.player.update(dt, this.input);
     this.updateTrainingProgress();
     this.updateTargets(dt);
@@ -179,7 +181,7 @@ export class DashHunterGame {
     const point = this.spawnPoints[this.spawnIndex % this.spawnPoints.length];
     this.spawnIndex += 1;
     this.targets.push(
-      new Enemy(point.x, point.y, this.arena.bounds, this.arena.obstacles)
+      new Enemy(point.x, point.y, this.arena.bounds, this.arena.getAllObstacles())
     );
   }
 

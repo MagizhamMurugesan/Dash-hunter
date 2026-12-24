@@ -13,6 +13,13 @@ export class LevelOneArena {
 
     this.groundY = this.bounds.bottom;
     this.obstacles = [];
+    this.blockers = [];
+  }
+
+  update() {}
+
+  getAllObstacles() {
+    return this.obstacles;
   }
 
   draw(ctx) {
@@ -159,6 +166,51 @@ export class LevelTwoArena extends LevelOneArena {
       { x: midX - 55, y: top + 60, w: 110, h: 32 },
       { x: midX - 55, y: bottom - 92, w: 110, h: 32 },
     ];
+
+    // Moving blockers (horizontal and vertical) with moderate speed
+    this.blockers = [
+      {
+        x: midX - 28,
+        y: midY - 10,
+        w: 56,
+        h: 20,
+        vx: 110,
+        vy: 0,
+        minX: midX - 120,
+        maxX: midX + 120,
+      },
+      {
+        x: left + 75,
+        y: midY - 28,
+        w: 20,
+        h: 56,
+        vx: 0,
+        vy: 95,
+        minY: top + 45,
+        maxY: bottom - 45,
+      },
+    ];
+  }
+
+  getAllObstacles() {
+    return [...this.obstacles, ...this.blockers];
+  }
+
+  update(dt) {
+    for (const b of this.blockers) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      if (b.vx !== 0 && (b.x <= b.minX || b.x + b.w >= b.maxX)) {
+        b.vx *= -1;
+        b.x = Math.max(b.minX, Math.min(b.maxX - b.w, b.x));
+      }
+
+      if (b.vy !== 0 && (b.y <= b.minY || b.y + b.h >= b.maxY)) {
+        b.vy *= -1;
+        b.y = Math.max(b.minY, Math.min(b.maxY - b.h, b.y));
+      }
+    }
   }
 
   drawBackgroundDecorations(ctx) {
@@ -176,6 +228,18 @@ export class LevelTwoArena extends LevelOneArena {
   draw(ctx) {
     super.draw(ctx);
     this.drawObstacles(ctx);
+    this.drawBlockers(ctx);
+  }
+
+  drawBlockers(ctx) {
+    for (const b of this.blockers) {
+      ctx.fillStyle = "#451a03";
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+    }
   }
 
   drawObstacles(ctx) {
