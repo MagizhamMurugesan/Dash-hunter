@@ -1,3 +1,5 @@
+import { LevelOneArena } from "./arena.js";
+
 export const GAME_STATES = {
   MENU: "MENU",
   PLAYING: "PLAYING",
@@ -14,6 +16,7 @@ export class DashHunterGame {
 
     this.width = canvas.width;
     this.height = canvas.height;
+    this.arena = new LevelOneArena(this.width, this.height);
 
     this.state = GAME_STATES.MENU;
     this.score = 0;
@@ -27,9 +30,10 @@ export class DashHunterGame {
   }
 
   createPlayer() {
+    const { left, right, top, bottom } = this.arena.bounds;
     return {
-      x: this.width / 2,
-      y: this.height / 2,
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
       radius: 14,
       speed: 260,
       dashSpeed: 760,
@@ -141,8 +145,9 @@ export class DashHunterGame {
       p.vy = moveY * p.speed;
     }
 
-    p.x = Math.max(p.radius, Math.min(this.width - p.radius, p.x + p.vx * dt));
-    p.y = Math.max(p.radius, Math.min(this.height - p.radius, p.y + p.vy * dt));
+    const { left, right, top, bottom } = this.arena.bounds;
+    p.x = Math.max(left + p.radius, Math.min(right - p.radius, p.x + p.vx * dt));
+    p.y = Math.max(top + p.radius, Math.min(bottom - p.radius, p.y + p.vy * dt));
 
     for (let i = this.trail.length - 1; i >= 0; i -= 1) {
       this.trail[i].alpha -= dt * 3.5;
@@ -153,10 +158,11 @@ export class DashHunterGame {
   }
 
   spawnTarget() {
-    const margin = 40;
+    const { left, right, top, bottom } = this.arena.bounds;
+    const margin = 28;
     const radius = 12;
-    const x = margin + Math.random() * (this.width - margin * 2);
-    const y = margin + Math.random() * (this.height - margin * 2);
+    const x = left + margin + Math.random() * (right - left - margin * 2);
+    const y = top + margin + Math.random() * (bottom - top - margin * 2);
     const angle = Math.random() * Math.PI * 2;
     const speed = 75 + Math.random() * 65;
 
@@ -184,8 +190,9 @@ export class DashHunterGame {
       t.x += t.vx * dt;
       t.y += t.vy * dt;
 
-      if (t.x <= t.radius || t.x >= this.width - t.radius) t.vx *= -1;
-      if (t.y <= t.radius || t.y >= this.height - t.radius) t.vy *= -1;
+      const { left, right, top, bottom } = this.arena.bounds;
+      if (t.x <= left + t.radius || t.x >= right - t.radius) t.vx *= -1;
+      if (t.y <= top + t.radius || t.y >= bottom - t.radius) t.vy *= -1;
 
       const dist = Math.hypot(p.x - t.x, p.y - t.y);
       if (dist < p.radius + t.radius) {
@@ -239,7 +246,7 @@ export class DashHunterGame {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    this.drawBackground(ctx);
+    this.arena.draw(ctx);
     this.drawEntities(ctx);
 
     if (this.state !== GAME_STATES.PLAYING) {
