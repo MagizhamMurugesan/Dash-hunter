@@ -29,6 +29,7 @@ export class DashHunterGame {
     this.elapsedTime = 0;
     this.score = 0;
     this.lastTime = 0;
+    this.rafId = null;
     this.spawnTimer = 0;
 
     this.player = new Player(this.arena.bounds, this.arena.getAllObstacles());
@@ -127,6 +128,8 @@ export class DashHunterGame {
     this.targets = [];
     this.particles = [];
     this.eliminations = [];
+    this.shakeTimer = 0;
+    this.flashAlpha = 0;
     this.spawnIndex = 0;
     this.trainingStep = 0;
     this.defeatedCount = 0;
@@ -144,6 +147,7 @@ export class DashHunterGame {
   }
 
   start() {
+    if (this.rafId !== null) return;
     this.lastTime = performance.now();
     const loop = (timestamp) => {
       const dt = Math.min((timestamp - this.lastTime) / 1000, 0.05);
@@ -153,9 +157,9 @@ export class DashHunterGame {
       this.render();
       this.input.endFrame();
 
-      requestAnimationFrame(loop);
+      this.rafId = requestAnimationFrame(loop);
     };
-    requestAnimationFrame(loop);
+    this.rafId = requestAnimationFrame(loop);
   }
 
   update(dt) {
