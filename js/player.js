@@ -1,5 +1,5 @@
 export class Player {
-  constructor(bounds, obstacles = []) {
+  constructor(bounds, obstacles = [], config = {}) {
     this.bounds = bounds;
     this.obstacles = obstacles;
     this.radius = 15;
@@ -13,8 +13,8 @@ export class Player {
     this.accel = 18;
 
     this.dashSpeed = 760;
-    this.dashDuration = 0.16;
-    this.dashCooldown = 0.8;
+    this.dashDuration = config.dashDuration ?? 0.16;
+    this.dashCooldown = config.dashCooldown ?? 0.8;
     this.dashTimer = 0;
     this.cooldownTimer = 0;
 
@@ -140,13 +140,22 @@ export class Player {
     const bob = Math.sin(this.animTime) * (Math.hypot(this.vx, this.vy) > 20 ? 2 : 1);
     const angle = Math.atan2(this.facingY, this.facingX);
 
-    // Active dash attack aura
+    // Active dash attack aura or readiness indicator
     if (isDashing) {
       ctx.save();
-      ctx.strokeStyle = "rgba(165, 243, 252, 0.9)";
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(165, 243, 252, 0.95)";
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.cooldownTimer === 0) {
+      const readyPulse = 0.25 + Math.sin(this.animTime * 1.5) * 0.12;
+      ctx.save();
+      ctx.strokeStyle = `rgba(34, 211, 238, ${readyPulse})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 6, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }

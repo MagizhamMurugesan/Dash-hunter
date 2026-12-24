@@ -92,12 +92,22 @@ export class DashHunterGame {
       : new LevelTwoArena(this.width, this.height);
   }
 
+  getDashConfig() {
+    return this.level === 1
+      ? { dashDuration: 0.16, dashCooldown: 0.8 }
+      : { dashDuration: 0.11, dashCooldown: 1.25 };
+  }
+
   reset() {
     this.arena = this.createArena(this.level);
     this.score = 0;
     this.elapsedTime = 0;
     this.spawnTimer = 0;
-    this.player = new Player(this.arena.bounds, this.arena.getAllObstacles());
+    this.player = new Player(
+      this.arena.bounds,
+      this.arena.getAllObstacles(),
+      this.getDashConfig()
+    );
     this.targets = [];
     this.particles = [];
     this.eliminations = [];
@@ -294,7 +304,7 @@ export class DashHunterGame {
 
     const p = this.player;
     if (p.dashTimer > 0) {
-      this.ui.dashEl.textContent = "DASHING";
+      this.ui.dashEl.textContent = "ATTACK!";
       this.ui.dashEl.style.color = "#67e8f9";
       if (this.ui.dashBarFill) {
         this.ui.dashBarFill.style.width = "100%";
