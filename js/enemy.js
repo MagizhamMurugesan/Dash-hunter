@@ -7,7 +7,7 @@ export class Enemy {
     this.variant = variant;
     this.radius = 13;
 
-    this.chaseSpeed = variant === "agile" ? 115 : 62;
+    this.chaseSpeed = variant === "agile" ? 108 : 62;
     this.detectionRadius = variant === "agile" ? 420 : 320;
     this.state = "IDLE";
 

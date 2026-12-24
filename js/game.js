@@ -95,7 +95,7 @@ export class DashHunterGame {
   getDashConfig() {
     return this.level === 1
       ? { dashDuration: 0.16, dashCooldown: 0.8 }
-      : { dashDuration: 0.11, dashCooldown: 1.25 };
+      : { dashDuration: 0.12, dashCooldown: 1.15 };
   }
 
   reset() {
