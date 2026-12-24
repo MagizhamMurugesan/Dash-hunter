@@ -1,18 +1,21 @@
 export class Enemy {
-  constructor(x, y, bounds, obstacles = []) {
+  constructor(x, y, bounds, obstacles = [], variant = "basic") {
     this.x = x;
     this.y = y;
     this.bounds = bounds;
     this.obstacles = obstacles;
+    this.variant = variant;
     this.radius = 13;
 
-    this.chaseSpeed = 62;
-    this.detectionRadius = 320;
+    this.chaseSpeed = variant === "agile" ? 115 : 62;
+    this.detectionRadius = variant === "agile" ? 420 : 320;
     this.state = "IDLE";
 
     this.vx = 0;
     this.vy = 0;
     this.animTime = Math.random() * Math.PI * 2;
+    this.strafeTimer = Math.random() * Math.PI * 2;
+    this.strafeSign = Math.random() < 0.5 ? 1 : -1;
   }
 
   getHitbox() {
@@ -26,8 +29,30 @@ export class Enemy {
 
     if (dist <= this.detectionRadius && dist > 1) {
       this.state = "CHASE";
-      this.vx = (dx / dist) * this.chaseSpeed;
-      this.vy = (dy / dist) * this.chaseSpeed;
+      const dirX = dx / dist;
+      const dirY = dy / dist;
+
+      if (this.variant === "agile") {
+        this.strafeTimer += dt * 2.4;
+        const perpX = -dirY * this.strafeSign;
+        const perpY = dirX * this.strafeSign;
+
+        // Evade perpendicular to player's dash if player is dashing nearby
+        if (player.isDashAttackActive() && dist < 170) {
+          this.vx = perpX * this.chaseSpeed * 1.25;
+          this.vy = perpY * this.chaseSpeed * 1.25;
+        } else {
+          const flank = Math.sin(this.strafeTimer) * 0.65;
+          const moveX = dirX + perpX * flank;
+          const moveY = dirY + perpY * flank;
+          const len = Math.hypot(moveX, moveY) || 1;
+          this.vx = (moveX / len) * this.chaseSpeed;
+          this.vy = (moveY / len) * this.chaseSpeed;
+        }
+      } else {
+        this.vx = dirX * this.chaseSpeed;
+        this.vy = dirY * this.chaseSpeed;
+      }
     } else {
       this.state = "IDLE";
       this.vx = 0;
@@ -76,7 +101,14 @@ export class Enemy {
     }
 
     // Outer hexagonal/diamond drone body
-    ctx.fillStyle = isChasing ? "#f43f5e" : "#be123c";
+    ctx.fillStyle =
+      this.variant === "agile"
+        ? isChasing
+          ? "#fb7185"
+          : "#e11d48"
+        : isChasing
+        ? "#f43f5e"
+        : "#be123c";
     ctx.beginPath();
     ctx.moveTo(0, -(this.radius + pulse * 0.4));
     ctx.lineTo(this.radius + pulse * 0.4, 0);

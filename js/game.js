@@ -180,8 +180,15 @@ export class DashHunterGame {
   spawnTarget() {
     const point = this.spawnPoints[this.spawnIndex % this.spawnPoints.length];
     this.spawnIndex += 1;
+    const variant = this.level >= 2 ? "agile" : "basic";
     this.targets.push(
-      new Enemy(point.x, point.y, this.arena.bounds, this.arena.getAllObstacles())
+      new Enemy(
+        point.x,
+        point.y,
+        this.arena.bounds,
+        this.arena.getAllObstacles(),
+        variant
+      )
     );
   }
 
