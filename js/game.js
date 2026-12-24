@@ -5,10 +5,11 @@ import { SoundEffects } from "./audio.js";
 
 export const GAME_STATES = {
   MENU: "MENU",
-  PLAYING: "PLAYING",
+  LEVEL_1: "LEVEL_1",
+  LEVEL_2: "LEVEL_2",
   PAUSED: "PAUSED",
+  VICTORY: "VICTORY",
   GAME_OVER: "GAME_OVER",
-  LEVEL_COMPLETE: "LEVEL_COMPLETE",
 };
 
 export class DashHunterGame {
@@ -23,6 +24,7 @@ export class DashHunterGame {
     this.arena = this.createArena(this.level);
 
     this.state = GAME_STATES.MENU;
+    this.previousState = GAME_STATES.LEVEL_1;
     this.level = 1;
     this.elapsedTime = 0;
     this.score = 0;
@@ -46,12 +48,20 @@ export class DashHunterGame {
     this.bindOverlayButtons();
   }
 
+  isPlayingState() {
+    return this.state === GAME_STATES.LEVEL_1 || this.state === GAME_STATES.LEVEL_2;
+  }
+
+  getActiveLevelState() {
+    return this.level === 1 ? GAME_STATES.LEVEL_1 : GAME_STATES.LEVEL_2;
+  }
+
   bindOverlayButtons() {
     if (this.ui.nextLevelBtn) {
       this.ui.nextLevelBtn.addEventListener("click", () => {
         this.level += 1;
         this.reset();
-        this.state = GAME_STATES.PLAYING;
+        this.state = this.getActiveLevelState();
         this.syncOverlayButtons();
       });
     }
@@ -59,7 +69,7 @@ export class DashHunterGame {
     if (this.ui.restartBtn) {
       this.ui.restartBtn.addEventListener("click", () => {
         this.reset();
-        this.state = GAME_STATES.PLAYING;
+        this.state = this.getActiveLevelState();
         this.syncOverlayButtons();
       });
     }
@@ -67,7 +77,7 @@ export class DashHunterGame {
 
   syncOverlayButtons() {
     if (!this.ui.overlayActions) return;
-    const isVictory = this.state === GAME_STATES.LEVEL_COMPLETE;
+    const isVictory = this.state === GAME_STATES.VICTORY;
     const isGameOver = this.state === GAME_STATES.GAME_OVER;
 
     this.ui.overlayActions.classList.toggle("hidden", !isVictory && !isGameOver);
@@ -151,30 +161,33 @@ export class DashHunterGame {
   update(dt) {
     if (this.state === GAME_STATES.MENU) {
       if (this.input.wasPressed("Enter") || this.input.wasPressed("Space")) {
+        this.level = 1;
         this.reset();
-        this.state = GAME_STATES.PLAYING;
+        this.state = GAME_STATES.LEVEL_1;
       }
       return;
     }
 
-    if (
-      this.state === GAME_STATES.GAME_OVER ||
-      this.state === GAME_STATES.LEVEL_COMPLETE
-    ) {
+    if (this.state === GAME_STATES.GAME_OVER || this.state === GAME_STATES.VICTORY) {
       if (this.input.wasPressed("KeyR") || this.input.wasPressed("Enter")) {
         this.reset();
-        this.state = GAME_STATES.PLAYING;
+        this.state = this.getActiveLevelState();
+        this.syncOverlayButtons();
       }
       return;
     }
 
     if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
-      this.state =
-        this.state === GAME_STATES.PLAYING ? GAME_STATES.PAUSED : GAME_STATES.PLAYING;
+      if (this.isPlayingState()) {
+        this.previousState = this.state;
+        this.state = GAME_STATES.PAUSED;
+      } else if (this.state === GAME_STATES.PAUSED) {
+        this.state = this.previousState;
+      }
       return;
     }
 
-    if (this.state !== GAME_STATES.PLAYING) {
+    if (!this.isPlayingState()) {
       return;
     }
 
@@ -291,8 +304,8 @@ export class DashHunterGame {
       }
     }
 
-    if (this.state === GAME_STATES.PLAYING && this.targets.length === 0) {
-      this.state = GAME_STATES.LEVEL_COMPLETE;
+    if (this.isPlayingState() && this.targets.length === 0) {
+      this.state = GAME_STATES.VICTORY;
       this.syncOverlayButtons();
     }
   }
@@ -405,7 +418,7 @@ export class DashHunterGame {
       ctx.restore();
     }
 
-    if (this.state === GAME_STATES.PLAYING) {
+    if (this.isPlayingState()) {
       if (this.level === 1) {
         this.drawTrainingPrompt(ctx);
       }
@@ -526,7 +539,7 @@ export class DashHunterGame {
       ctx.font = "16px Segoe UI, sans-serif";
       ctx.fillStyle = "#94a3b8";
       ctx.fillText("Press P or ESC to Resume", this.width / 2, this.height / 2 + 24);
-    } else if (this.state === GAME_STATES.LEVEL_COMPLETE) {
+    } else if (this.state === GAME_STATES.VICTORY) {
       ctx.fillStyle = "#22d3ee";
       ctx.fillText(`LEVEL ${this.level} COMPLETE`, this.width / 2, this.height / 2 - 44);
       ctx.fillStyle = "#e2e8f0";
