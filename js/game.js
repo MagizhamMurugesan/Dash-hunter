@@ -188,7 +188,9 @@ export class DashHunterGame {
   }
 
   spawnTarget() {
-    const point = this.spawnPoints[this.spawnIndex % this.spawnPoints.length];
+    const points =
+      this.level >= 2 ? this.getLevelTwoSpawnPoints() : this.spawnPoints;
+    const point = points[this.spawnIndex % points.length];
     this.spawnIndex += 1;
     const variant = this.level >= 2 ? "agile" : "basic";
     this.targets.push(
@@ -202,6 +204,19 @@ export class DashHunterGame {
     );
   }
 
+  getLevelTwoSpawnPoints() {
+    const { left, right, top, bottom } = this.arena.bounds;
+    const midX = (left + right) / 2;
+    const midY = (top + bottom) / 2;
+    return [
+      { x: left + 40, y: top + 40 },
+      { x: right - 40, y: top + 40 },
+      { x: left + 40, y: bottom - 40 },
+      { x: right - 40, y: bottom - 40 },
+      { x: midX, y: midY - 125 },
+    ];
+  }
+
   checkSpriteCollision(a, b) {
     const hbA = a.getHitbox();
     const hbB = b.getHitbox();
@@ -211,9 +226,11 @@ export class DashHunterGame {
   updateTargets(dt) {
     const p = this.player;
     const isDashing = p.isDashAttackActive();
+    const obstacles = this.arena.getAllObstacles();
 
     for (let i = this.targets.length - 1; i >= 0; i -= 1) {
       const t = this.targets[i];
+      t.obstacles = obstacles;
       t.update(dt, p);
 
       if (this.checkSpriteCollision(p, t)) {

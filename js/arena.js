@@ -189,6 +189,16 @@ export class LevelTwoArena extends LevelOneArena {
         minY: top + 45,
         maxY: bottom - 45,
       },
+      {
+        x: right - 95,
+        y: midY - 28,
+        w: 20,
+        h: 56,
+        vx: 0,
+        vy: -95,
+        minY: top + 45,
+        maxY: bottom - 45,
+      },
     ];
   }
 
