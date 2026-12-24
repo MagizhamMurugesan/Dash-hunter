@@ -26,6 +26,9 @@ export class Player {
     this.maxHealth = 3;
     this.health = this.maxHealth;
     this.invulnTimer = 0;
+    this.bumpCooldown = 0;
+    this.justDashed = false;
+    this.justBumped = false;
   }
 
   update(dt, input) {
@@ -51,10 +54,17 @@ export class Player {
     if (this.invulnTimer > 0) {
       this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     }
+    if (this.bumpCooldown > 0) {
+      this.bumpCooldown = Math.max(0, this.bumpCooldown - dt);
+    }
+
+    this.justDashed = false;
+    this.justBumped = false;
 
     if (input.wasPressed("Space") && this.cooldownTimer === 0 && this.dashTimer === 0) {
       this.dashTimer = this.dashDuration;
       this.cooldownTimer = this.dashCooldown;
+      this.justDashed = true;
     }
 
     if (this.dashTimer > 0) {
@@ -123,6 +133,10 @@ export class Player {
         const overlap = this.radius - dist;
         this.x += (dx / dist) * overlap;
         this.y += (dy / dist) * overlap;
+        if (this.bumpCooldown === 0) {
+          this.justBumped = true;
+          this.bumpCooldown = 0.2;
+        }
       }
     }
   }
@@ -199,7 +213,8 @@ export class Player {
     ctx.shadowBlur = isDashing ? 18 : 10;
 
     // Hunter body (sleek diamond/chevron silhouette)
-    ctx.fillStyle = isDashing ? "#67e8f9" : "#0ea5e9";
+    const isHitFlash = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0;
+    ctx.fillStyle = isHitFlash ? "#f43f5e" : isDashing ? "#67e8f9" : "#0ea5e9";
     ctx.beginPath();
     ctx.moveTo(this.radius + 3, 0);
     ctx.lineTo(-this.radius + 2, -this.radius + 2);

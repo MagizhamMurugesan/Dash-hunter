@@ -1,6 +1,7 @@
 import { LevelOneArena, LevelTwoArena } from "./arena.js";
 import { Player } from "./player.js";
 import { Enemy } from "./enemy.js";
+import { SoundEffects } from "./audio.js";
 
 export const GAME_STATES = {
   MENU: "MENU",
@@ -36,6 +37,11 @@ export class DashHunterGame {
     this.spawnIndex = 0;
     this.trainingStep = 0;
     this.defeatedCount = 0;
+    this.audio = new SoundEffects();
+    this.shakeTimer = 0;
+    this.shakeIntensity = 0;
+    this.flashAlpha = 0;
+    this.flashColor = "#22d3ee";
 
     this.bindOverlayButtons();
   }
@@ -114,6 +120,11 @@ export class DashHunterGame {
     this.spawnIndex = 0;
     this.trainingStep = 0;
     this.defeatedCount = 0;
+    this.audio = new SoundEffects();
+    this.shakeTimer = 0;
+    this.shakeIntensity = 0;
+    this.flashAlpha = 0;
+    this.flashColor = "#22d3ee";
     const enemyCount = this.level === 1 ? 3 : 5;
     for (let i = 0; i < enemyCount; i += 1) {
       this.spawnTarget();
@@ -171,6 +182,21 @@ export class DashHunterGame {
     this.arena.update(dt);
     this.player.obstacles = this.arena.getAllObstacles();
     this.player.update(dt, this.input);
+
+    if (this.player.justDashed) {
+      this.audio.playDash();
+      this.emitBurst(this.player.x, this.player.y, "#67e8f9", 6);
+    }
+    if (this.player.justBumped) {
+      this.audio.playBump();
+      this.emitBurst(this.player.x, this.player.y, "#f59e0b", 5);
+    }
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    }
+    if (this.flashAlpha > 0) {
+      this.flashAlpha = Math.max(0, this.flashAlpha - dt * 2.8);
+    }
     this.updateTrainingProgress();
     this.updateTargets(dt);
     this.updateParticles(dt);
@@ -238,6 +264,8 @@ export class DashHunterGame {
           const points = 100;
           this.score += points;
           this.defeatedCount += 1;
+          this.audio.playDefeat();
+          this.triggerFeedback(4, 0.12, "#22d3ee", 0.18);
           this.emitBurst(t.x, t.y, "#22d3ee");
           this.eliminations.push({
             x: t.x,
@@ -251,6 +279,8 @@ export class DashHunterGame {
         } else if (p.invulnTimer === 0) {
           p.health = Math.max(0, p.health - 1);
           p.invulnTimer = 0.9;
+          this.audio.playDamage();
+          this.triggerFeedback(8, 0.22, "#f43f5e", 0.28);
           this.emitBurst(p.x, p.y, "#f43f5e");
           if (p.health === 0) {
             this.state = GAME_STATES.GAME_OVER;
@@ -267,9 +297,16 @@ export class DashHunterGame {
     }
   }
 
-  emitBurst(x, y, color) {
-    for (let i = 0; i < 12; i += 1) {
-      const angle = (Math.PI * 2 * i) / 12;
+  triggerFeedback(intensity, duration, flashColor, flashAlpha) {
+    this.shakeIntensity = intensity;
+    this.shakeTimer = duration;
+    this.flashColor = flashColor;
+    this.flashAlpha = flashAlpha;
+  }
+
+  emitBurst(x, y, color, count = 12) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = (Math.PI * 2 * i) / count;
       const speed = 90 + Math.random() * 140;
       this.particles.push({
         x,
@@ -349,8 +386,24 @@ export class DashHunterGame {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
+    ctx.save();
+    if (this.shakeTimer > 0) {
+      const sx = (Math.random() * 2 - 1) * this.shakeIntensity;
+      const sy = (Math.random() * 2 - 1) * this.shakeIntensity;
+      ctx.translate(sx, sy);
+    }
+
     this.arena.draw(ctx);
     this.drawEntities(ctx);
+    ctx.restore();
+
+    if (this.flashAlpha > 0) {
+      ctx.save();
+      ctx.globalAlpha = this.flashAlpha;
+      ctx.fillStyle = this.flashColor;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
 
     if (this.state === GAME_STATES.PLAYING) {
       if (this.level === 1) {
