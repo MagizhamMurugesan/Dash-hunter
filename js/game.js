@@ -7,6 +7,7 @@ export const GAME_STATES = {
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
   GAME_OVER: "GAME_OVER",
+  LEVEL_COMPLETE: "LEVEL_COMPLETE",
 };
 
 export class DashHunterGame {
@@ -31,6 +32,8 @@ export class DashHunterGame {
     this.eliminations = [];
     this.spawnPoints = this.createSpawnPoints();
     this.spawnIndex = 0;
+    this.trainingStep = 0;
+    this.defeatedCount = 0;
   }
 
   createSpawnPoints() {
@@ -57,6 +60,10 @@ export class DashHunterGame {
     this.targets = [];
     this.particles = [];
     this.eliminations = [];
+    this.spawnIndex = 0;
+    this.trainingStep = 0;
+    this.defeatedCount = 0;
+    this.spawnTarget();
     this.spawnTarget();
     this.spawnTarget();
     this.syncHud();
@@ -86,7 +93,10 @@ export class DashHunterGame {
       return;
     }
 
-    if (this.state === GAME_STATES.GAME_OVER) {
+    if (
+      this.state === GAME_STATES.GAME_OVER ||
+      this.state === GAME_STATES.LEVEL_COMPLETE
+    ) {
       if (this.input.wasPressed("KeyR") || this.input.wasPressed("Enter")) {
         this.reset();
         this.state = GAME_STATES.PLAYING;
@@ -105,9 +115,20 @@ export class DashHunterGame {
     }
 
     this.player.update(dt, this.input);
+    this.updateTrainingProgress();
     this.updateTargets(dt);
     this.updateParticles(dt);
     this.syncHud();
+  }
+
+  updateTrainingProgress() {
+    if (this.trainingStep === 0 && Math.hypot(this.player.vx, this.player.vy) > 30) {
+      this.trainingStep = 1;
+    } else if (this.trainingStep === 1 && this.player.isDashAttackActive()) {
+      this.trainingStep = 2;
+    } else if (this.trainingStep === 2 && this.defeatedCount >= 1) {
+      this.trainingStep = 3;
+    }
   }
 
   spawnTarget() {
@@ -123,12 +144,6 @@ export class DashHunterGame {
   }
 
   updateTargets(dt) {
-    this.spawnTimer += dt;
-    if (this.spawnTimer >= 2.0 && this.targets.length < 7) {
-      this.spawnTimer = 0;
-      this.spawnTarget();
-    }
-
     const p = this.player;
     const isDashing = p.isDashAttackActive();
 
@@ -140,6 +155,7 @@ export class DashHunterGame {
         if (isDashing) {
           const points = 100;
           this.score += points;
+          this.defeatedCount += 1;
           this.emitBurst(t.x, t.y, "#22d3ee");
           this.eliminations.push({
             x: t.x,
@@ -156,6 +172,10 @@ export class DashHunterGame {
           break;
         }
       }
+    }
+
+    if (this.state === GAME_STATES.PLAYING && this.targets.length === 0) {
+      this.state = GAME_STATES.LEVEL_COMPLETE;
     }
   }
 
@@ -232,9 +252,40 @@ export class DashHunterGame {
     this.arena.draw(ctx);
     this.drawEntities(ctx);
 
-    if (this.state !== GAME_STATES.PLAYING) {
+    if (this.state === GAME_STATES.PLAYING) {
+      this.drawTrainingPrompt(ctx);
+    } else {
       this.drawOverlay(ctx);
     }
+  }
+
+  drawTrainingPrompt(ctx) {
+    const prompts = [
+      "STEP 1: Move around using WASD or Arrow Keys",
+      "STEP 2: Press SPACE to Dash",
+      "STEP 3: Dash into a drone while the cyan aura is active",
+      `TRAINING: Defeat remaining drones (${this.targets.length} left)`,
+    ];
+    const text = prompts[this.trainingStep] || prompts[3];
+
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.35)";
+    ctx.lineWidth = 1;
+    const boxW = 480;
+    const boxH = 30;
+    const boxX = (this.width - boxW) / 2;
+    const boxY = this.arena.bounds.top + 10;
+
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "600 13px Segoe UI, sans-serif";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText(text, this.width / 2, boxY + boxH / 2);
+    ctx.restore();
   }
 
   drawBackground(ctx) {
@@ -320,6 +371,15 @@ export class DashHunterGame {
       ctx.font = "16px Segoe UI, sans-serif";
       ctx.fillStyle = "#94a3b8";
       ctx.fillText("Press P or ESC to Resume", this.width / 2, this.height / 2 + 24);
+    } else if (this.state === GAME_STATES.LEVEL_COMPLETE) {
+      ctx.fillStyle = "#22d3ee";
+      ctx.fillText("LEVEL 1 COMPLETE", this.width / 2, this.height / 2 - 24);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "18px Segoe UI, sans-serif";
+      ctx.fillText(`Final Score: ${this.score}`, this.width / 2, this.height / 2 + 12);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "15px Segoe UI, sans-serif";
+      ctx.fillText("Press R or ENTER to Replay", this.width / 2, this.height / 2 + 44);
     } else if (this.state === GAME_STATES.GAME_OVER) {
       ctx.fillStyle = "#f43f5e";
       ctx.fillText("GAME OVER", this.width / 2, this.height / 2 - 24);
