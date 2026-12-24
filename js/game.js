@@ -114,7 +114,7 @@ export class DashHunterGame {
     }
 
     const p = this.player;
-    const isDashing = p.dashTimer > 0;
+    const isDashing = p.isDashAttackActive();
 
     for (let i = this.targets.length - 1; i >= 0; i -= 1) {
       const t = this.targets[i];

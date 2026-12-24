@@ -77,6 +77,10 @@ export class Player {
     }
   }
 
+  isDashAttackActive() {
+    return this.dashTimer > 0;
+  }
+
   resolveArenaCollision() {
     const { left, right, top, bottom } = this.bounds;
 
@@ -106,9 +110,20 @@ export class Player {
       ctx.fill();
     }
 
-    const isDashing = this.dashTimer > 0;
+    const isDashing = this.isDashAttackActive();
     const bob = Math.sin(this.animTime) * (Math.hypot(this.vx, this.vy) > 20 ? 2 : 1);
     const angle = Math.atan2(this.facingY, this.facingX);
+
+    // Active dash attack aura
+    if (isDashing) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(165, 243, 252, 0.9)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Cooldown ring around player while recharging
     if (!isDashing && this.cooldownTimer > 0) {
