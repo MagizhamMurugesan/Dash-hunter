@@ -11,6 +11,9 @@ const ui = {
   remainingEl: document.getElementById("remaining-value"),
   dashEl: document.getElementById("dash-status"),
   dashBarFill: document.getElementById("dash-bar-fill"),
+  overlayActions: document.getElementById("overlay-actions"),
+  nextLevelBtn: document.getElementById("next-level-btn"),
+  restartBtn: document.getElementById("restart-btn"),
 };
 
 const input = new InputHandler();

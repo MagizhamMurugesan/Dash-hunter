@@ -36,6 +36,37 @@ export class DashHunterGame {
     this.spawnIndex = 0;
     this.trainingStep = 0;
     this.defeatedCount = 0;
+
+    this.bindOverlayButtons();
+  }
+
+  bindOverlayButtons() {
+    if (this.ui.nextLevelBtn) {
+      this.ui.nextLevelBtn.addEventListener("click", () => {
+        this.level += 1;
+        this.reset();
+        this.state = GAME_STATES.PLAYING;
+        this.syncOverlayButtons();
+      });
+    }
+
+    if (this.ui.restartBtn) {
+      this.ui.restartBtn.addEventListener("click", () => {
+        this.reset();
+        this.state = GAME_STATES.PLAYING;
+        this.syncOverlayButtons();
+      });
+    }
+  }
+
+  syncOverlayButtons() {
+    if (!this.ui.overlayActions) return;
+    const isVictory = this.state === GAME_STATES.LEVEL_COMPLETE;
+    const isGameOver = this.state === GAME_STATES.GAME_OVER;
+
+    this.ui.overlayActions.classList.toggle("hidden", !isVictory && !isGameOver);
+    this.ui.nextLevelBtn?.classList.toggle("hidden", !isVictory);
+    this.ui.restartBtn?.classList.toggle("hidden", !isVictory && !isGameOver);
   }
 
   createSpawnPoints() {
@@ -66,10 +97,12 @@ export class DashHunterGame {
     this.spawnIndex = 0;
     this.trainingStep = 0;
     this.defeatedCount = 0;
-    this.spawnTarget();
-    this.spawnTarget();
-    this.spawnTarget();
+    const enemyCount = this.level === 1 ? 3 : 5;
+    for (let i = 0; i < enemyCount; i += 1) {
+      this.spawnTarget();
+    }
     this.syncHud();
+    this.syncOverlayButtons();
   }
 
   start() {
@@ -176,6 +209,7 @@ export class DashHunterGame {
           this.emitBurst(p.x, p.y, "#f43f5e");
           if (p.health === 0) {
             this.state = GAME_STATES.GAME_OVER;
+            this.syncOverlayButtons();
             break;
           }
         }
@@ -184,6 +218,7 @@ export class DashHunterGame {
 
     if (this.state === GAME_STATES.PLAYING && this.targets.length === 0) {
       this.state = GAME_STATES.LEVEL_COMPLETE;
+      this.syncOverlayButtons();
     }
   }
 
@@ -393,22 +428,16 @@ export class DashHunterGame {
       ctx.fillText("Press P or ESC to Resume", this.width / 2, this.height / 2 + 24);
     } else if (this.state === GAME_STATES.LEVEL_COMPLETE) {
       ctx.fillStyle = "#22d3ee";
-      ctx.fillText("LEVEL 1 COMPLETE", this.width / 2, this.height / 2 - 24);
+      ctx.fillText(`LEVEL ${this.level} COMPLETE`, this.width / 2, this.height / 2 - 44);
       ctx.fillStyle = "#e2e8f0";
       ctx.font = "18px Segoe UI, sans-serif";
-      ctx.fillText(`Final Score: ${this.score}`, this.width / 2, this.height / 2 + 12);
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "15px Segoe UI, sans-serif";
-      ctx.fillText("Press R or ENTER to Replay", this.width / 2, this.height / 2 + 44);
+      ctx.fillText(`Final Score: ${this.score}`, this.width / 2, this.height / 2 - 8);
     } else if (this.state === GAME_STATES.GAME_OVER) {
       ctx.fillStyle = "#f43f5e";
-      ctx.fillText("GAME OVER", this.width / 2, this.height / 2 - 24);
+      ctx.fillText("GAME OVER", this.width / 2, this.height / 2 - 44);
       ctx.fillStyle = "#e2e8f0";
       ctx.font = "18px Segoe UI, sans-serif";
-      ctx.fillText(`Final Score: ${this.score}`, this.width / 2, this.height / 2 + 12);
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "15px Segoe UI, sans-serif";
-      ctx.fillText("Press R or ENTER to Play Again", this.width / 2, this.height / 2 + 44);
+      ctx.fillText(`Final Score: ${this.score}`, this.width / 2, this.height / 2 - 8);
     }
   }
 }
