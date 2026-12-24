@@ -81,6 +81,10 @@ export class Player {
     return this.dashTimer > 0;
   }
 
+  getHitbox() {
+    return { x: this.x, y: this.y, radius: this.radius };
+  }
+
   resolveArenaCollision() {
     const { left, right, top, bottom } = this.bounds;
 

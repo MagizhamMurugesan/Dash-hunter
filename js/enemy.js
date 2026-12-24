@@ -14,6 +14,10 @@ export class Enemy {
     this.animTime = Math.random() * Math.PI * 2;
   }
 
+  getHitbox() {
+    return { x: this.x, y: this.y, radius: this.radius };
+  }
+
   update(dt, player) {
     const dx = player.x - this.x;
     const dy = player.y - this.y;

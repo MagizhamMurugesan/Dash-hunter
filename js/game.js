@@ -28,6 +28,7 @@ export class DashHunterGame {
     this.player = new Player(this.arena.bounds);
     this.targets = [];
     this.particles = [];
+    this.eliminations = [];
     this.spawnPoints = this.createSpawnPoints();
     this.spawnIndex = 0;
   }
@@ -55,6 +56,7 @@ export class DashHunterGame {
     this.player = new Player(this.arena.bounds);
     this.targets = [];
     this.particles = [];
+    this.eliminations = [];
     this.spawnTarget();
     this.spawnTarget();
     this.syncHud();
@@ -114,6 +116,12 @@ export class DashHunterGame {
     this.targets.push(new Enemy(point.x, point.y, this.arena.bounds));
   }
 
+  checkSpriteCollision(a, b) {
+    const hbA = a.getHitbox();
+    const hbB = b.getHitbox();
+    return Math.hypot(hbA.x - hbB.x, hbA.y - hbB.y) < hbA.radius + hbB.radius;
+  }
+
   updateTargets(dt) {
     this.spawnTimer += dt;
     if (this.spawnTimer >= 2.0 && this.targets.length < 7) {
@@ -128,11 +136,19 @@ export class DashHunterGame {
       const t = this.targets[i];
       t.update(dt, p);
 
-      const dist = Math.hypot(p.x - t.x, p.y - t.y);
-      if (dist < p.radius + t.radius) {
+      if (this.checkSpriteCollision(p, t)) {
         if (isDashing) {
-          this.score += 100;
+          const points = 100;
+          this.score += points;
           this.emitBurst(t.x, t.y, "#22d3ee");
+          this.eliminations.push({
+            x: t.x,
+            y: t.y,
+            radius: t.radius,
+            life: 0.45,
+            maxLife: 0.45,
+            points,
+          });
           this.targets.splice(i, 1);
         } else {
           this.emitBurst(p.x, p.y, "#f43f5e");
@@ -166,6 +182,16 @@ export class DashHunterGame {
       pt.life -= dt;
       if (pt.life <= 0) {
         this.particles.splice(i, 1);
+      }
+    }
+
+    for (let i = this.eliminations.length - 1; i >= 0; i -= 1) {
+      const el = this.eliminations[i];
+      el.life -= dt;
+      el.radius += dt * 95;
+      el.y -= dt * 28;
+      if (el.life <= 0) {
+        this.eliminations.splice(i, 1);
       }
     }
   }
@@ -256,6 +282,23 @@ export class DashHunterGame {
       ctx.globalAlpha = Math.max(0, pt.life * 2);
       ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
       ctx.globalAlpha = 1;
+    }
+
+    for (const el of this.eliminations) {
+      const alpha = Math.max(0, el.life / el.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(el.x, el.y, el.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#67e8f9";
+      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`+${el.points}`, el.x, el.y - 10);
+      ctx.restore();
     }
   }
 
