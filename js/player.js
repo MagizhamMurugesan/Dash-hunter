@@ -21,6 +21,10 @@ export class Player {
     this.facingY = 0;
     this.animTime = 0;
     this.trail = [];
+
+    this.maxHealth = 3;
+    this.health = this.maxHealth;
+    this.invulnTimer = 0;
   }
 
   update(dt, input) {
@@ -42,6 +46,9 @@ export class Player {
 
     if (this.cooldownTimer > 0) {
       this.cooldownTimer = Math.max(0, this.cooldownTimer - dt);
+    }
+    if (this.invulnTimer > 0) {
+      this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     }
 
     if (input.wasPressed("Space") && this.cooldownTimer === 0 && this.dashTimer === 0) {

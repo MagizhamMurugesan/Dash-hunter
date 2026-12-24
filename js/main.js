@@ -2,11 +2,18 @@ import { InputHandler } from "./input.js";
 import { DashHunterGame } from "./game.js";
 
 const canvas = document.getElementById("game-canvas");
-const scoreEl = document.getElementById("score-value");
-const dashEl = document.getElementById("dash-status");
-const dashBarFill = document.getElementById("dash-bar-fill");
+const ui = {
+  levelEl: document.getElementById("level-value"),
+  timerEl: document.getElementById("timer-value"),
+  healthEl: document.getElementById("health-value"),
+  scoreEl: document.getElementById("score-value"),
+  defeatedEl: document.getElementById("defeated-value"),
+  remainingEl: document.getElementById("remaining-value"),
+  dashEl: document.getElementById("dash-status"),
+  dashBarFill: document.getElementById("dash-bar-fill"),
+};
 
 const input = new InputHandler();
-const game = new DashHunterGame(canvas, input, { scoreEl, dashEl, dashBarFill });
+const game = new DashHunterGame(canvas, input, ui);
 
 game.start();

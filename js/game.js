@@ -22,6 +22,8 @@ export class DashHunterGame {
     this.arena = new LevelOneArena(this.width, this.height);
 
     this.state = GAME_STATES.MENU;
+    this.level = 1;
+    this.elapsedTime = 0;
     this.score = 0;
     this.lastTime = 0;
     this.spawnTimer = 0;
@@ -55,6 +57,7 @@ export class DashHunterGame {
 
   reset() {
     this.score = 0;
+    this.elapsedTime = 0;
     this.spawnTimer = 0;
     this.player = new Player(this.arena.bounds);
     this.targets = [];
@@ -114,6 +117,7 @@ export class DashHunterGame {
       return;
     }
 
+    this.elapsedTime += dt;
     this.player.update(dt, this.input);
     this.updateTrainingProgress();
     this.updateTargets(dt);
@@ -166,10 +170,14 @@ export class DashHunterGame {
             points,
           });
           this.targets.splice(i, 1);
-        } else {
+        } else if (p.invulnTimer === 0) {
+          p.health = Math.max(0, p.health - 1);
+          p.invulnTimer = 0.9;
           this.emitBurst(p.x, p.y, "#f43f5e");
-          this.state = GAME_STATES.GAME_OVER;
-          break;
+          if (p.health === 0) {
+            this.state = GAME_STATES.GAME_OVER;
+            break;
+          }
         }
       }
     }
@@ -216,8 +224,20 @@ export class DashHunterGame {
     }
   }
 
+  formatTime(seconds) {
+    const total = Math.floor(seconds);
+    const mins = String(Math.floor(total / 60)).padStart(2, "0");
+    const secs = String(total % 60).padStart(2, "0");
+    return `${mins}:${secs}`;
+  }
+
   syncHud() {
+    this.ui.levelEl.textContent = String(this.level);
+    this.ui.timerEl.textContent = this.formatTime(this.elapsedTime);
+    this.ui.healthEl.textContent = `${this.player.health}/${this.player.maxHealth}`;
     this.ui.scoreEl.textContent = String(this.score);
+    this.ui.defeatedEl.textContent = String(this.defeatedCount);
+    this.ui.remainingEl.textContent = String(this.targets.length);
 
     const p = this.player;
     if (p.dashTimer > 0) {

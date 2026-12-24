@@ -57,8 +57,11 @@ body {
 
 .hud-stats {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
   color: var(--text-muted);
+  font-size: 0.84rem;
 }
 
 .hud-stats strong {
