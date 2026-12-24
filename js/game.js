@@ -169,8 +169,31 @@ export class DashHunterGame {
 
   syncHud() {
     this.ui.scoreEl.textContent = String(this.score);
-    this.ui.dashEl.textContent =
-      this.player.cooldownTimer === 0 ? "READY" : `${this.player.cooldownTimer.toFixed(1)}s`;
+
+    const p = this.player;
+    if (p.dashTimer > 0) {
+      this.ui.dashEl.textContent = "DASHING";
+      this.ui.dashEl.style.color = "#67e8f9";
+      if (this.ui.dashBarFill) {
+        this.ui.dashBarFill.style.width = "100%";
+        this.ui.dashBarFill.style.background = "#67e8f9";
+      }
+    } else if (p.cooldownTimer === 0) {
+      this.ui.dashEl.textContent = "READY";
+      this.ui.dashEl.style.color = "#22d3ee";
+      if (this.ui.dashBarFill) {
+        this.ui.dashBarFill.style.width = "100%";
+        this.ui.dashBarFill.style.background = "#22d3ee";
+      }
+    } else {
+      const pct = Math.round((1 - p.cooldownTimer / p.dashCooldown) * 100);
+      this.ui.dashEl.textContent = `${p.cooldownTimer.toFixed(1)}s`;
+      this.ui.dashEl.style.color = "#94a3b8";
+      if (this.ui.dashBarFill) {
+        this.ui.dashBarFill.style.width = `${pct}%`;
+        this.ui.dashBarFill.style.background = "#64748b";
+      }
+    }
   }
 
   render() {

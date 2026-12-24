@@ -100,9 +100,9 @@ export class Player {
   draw(ctx) {
     // Dash afterimage trail
     for (const ghost of this.trail) {
-      ctx.fillStyle = `rgba(34, 211, 238, ${ghost.alpha * 0.4})`;
+      ctx.fillStyle = `rgba(34, 211, 238, ${ghost.alpha * 0.45})`;
       ctx.beginPath();
-      ctx.arc(ghost.x, ghost.y, this.radius * 0.9, 0, Math.PI * 2);
+      ctx.arc(ghost.x, ghost.y, this.radius * 0.85, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -110,9 +110,39 @@ export class Player {
     const bob = Math.sin(this.animTime) * (Math.hypot(this.vx, this.vy) > 20 ? 2 : 1);
     const angle = Math.atan2(this.facingY, this.facingX);
 
+    // Cooldown ring around player while recharging
+    if (!isDashing && this.cooldownTimer > 0) {
+      const progress = 1 - this.cooldownTimer / this.dashCooldown;
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(
+        this.x,
+        this.y,
+        this.radius + 7,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.PI * 2 * progress
+      );
+      ctx.stroke();
+    }
+
     ctx.save();
     ctx.translate(this.x, this.y + bob);
     ctx.rotate(angle);
+
+    // Speed streak behind player during dash
+    if (isDashing) {
+      ctx.strokeStyle = "rgba(103, 232, 249, 0.85)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-this.radius, -6);
+      ctx.lineTo(-this.radius - 22, -6);
+      ctx.moveTo(-this.radius - 4, 0);
+      ctx.lineTo(-this.radius - 28, 0);
+      ctx.moveTo(-this.radius, 6);
+      ctx.lineTo(-this.radius - 22, 6);
+      ctx.stroke();
+    }
 
     // Outer glow
     ctx.shadowColor = isDashing ? "#67e8f9" : "#22d3ee";
