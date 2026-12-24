@@ -1,0 +1,140 @@
+export class Player {
+  constructor(bounds) {
+    this.bounds = bounds;
+    this.radius = 15;
+
+    this.x = (bounds.left + bounds.right) / 2;
+    this.y = (bounds.top + bounds.bottom) / 2;
+
+    this.vx = 0;
+    this.vy = 0;
+    this.speed = 270;
+    this.accel = 18;
+
+    this.dashSpeed = 760;
+    this.dashDuration = 0.16;
+    this.dashCooldown = 0.8;
+    this.dashTimer = 0;
+    this.cooldownTimer = 0;
+
+    this.facingX = 1;
+    this.facingY = 0;
+    this.animTime = 0;
+    this.trail = [];
+  }
+
+  update(dt, input) {
+    let moveX = 0;
+    let moveY = 0;
+
+    if (input.isDown("KeyW") || input.isDown("ArrowUp")) moveY -= 1;
+    if (input.isDown("KeyS") || input.isDown("ArrowDown")) moveY += 1;
+    if (input.isDown("KeyA") || input.isDown("ArrowLeft")) moveX -= 1;
+    if (input.isDown("KeyD") || input.isDown("ArrowRight")) moveX += 1;
+
+    const length = Math.hypot(moveX, moveY);
+    if (length > 0) {
+      moveX /= length;
+      moveY /= length;
+      this.facingX = moveX;
+      this.facingY = moveY;
+    }
+
+    if (this.cooldownTimer > 0) {
+      this.cooldownTimer = Math.max(0, this.cooldownTimer - dt);
+    }
+
+    if (input.wasPressed("Space") && this.cooldownTimer === 0 && this.dashTimer === 0) {
+      this.dashTimer = this.dashDuration;
+      this.cooldownTimer = this.dashCooldown;
+    }
+
+    if (this.dashTimer > 0) {
+      this.dashTimer = Math.max(0, this.dashTimer - dt);
+      this.vx = this.facingX * this.dashSpeed;
+      this.vy = this.facingY * this.dashSpeed;
+      this.trail.push({ x: this.x, y: this.y, alpha: 0.75 });
+    } else {
+      const targetVx = moveX * this.speed;
+      const targetVy = moveY * this.speed;
+      const blend = Math.min(1, this.accel * dt);
+      this.vx += (targetVx - this.vx) * blend;
+      this.vy += (targetVy - this.vy) * blend;
+    }
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.resolveArenaCollision();
+
+    const speedMag = Math.hypot(this.vx, this.vy);
+    this.animTime += dt * (speedMag > 20 ? 10 : 3);
+
+    for (let i = this.trail.length - 1; i >= 0; i -= 1) {
+      this.trail[i].alpha -= dt * 4;
+      if (this.trail[i].alpha <= 0) {
+        this.trail.splice(i, 1);
+      }
+    }
+  }
+
+  resolveArenaCollision() {
+    const { left, right, top, bottom } = this.bounds;
+
+    if (this.x - this.radius < left) {
+      this.x = left + this.radius;
+      this.vx = 0;
+    } else if (this.x + this.radius > right) {
+      this.x = right - this.radius;
+      this.vx = 0;
+    }
+
+    if (this.y - this.radius < top) {
+      this.y = top + this.radius;
+      this.vy = 0;
+    } else if (this.y + this.radius > bottom) {
+      this.y = bottom - this.radius;
+      this.vy = 0;
+    }
+  }
+
+  draw(ctx) {
+    // Dash afterimage trail
+    for (const ghost of this.trail) {
+      ctx.fillStyle = `rgba(34, 211, 238, ${ghost.alpha * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(ghost.x, ghost.y, this.radius * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const isDashing = this.dashTimer > 0;
+    const bob = Math.sin(this.animTime) * (Math.hypot(this.vx, this.vy) > 20 ? 2 : 1);
+    const angle = Math.atan2(this.facingY, this.facingX);
+
+    ctx.save();
+    ctx.translate(this.x, this.y + bob);
+    ctx.rotate(angle);
+
+    // Outer glow
+    ctx.shadowColor = isDashing ? "#67e8f9" : "#22d3ee";
+    ctx.shadowBlur = isDashing ? 18 : 10;
+
+    // Hunter body (sleek diamond/chevron silhouette)
+    ctx.fillStyle = isDashing ? "#67e8f9" : "#0ea5e9";
+    ctx.beginPath();
+    ctx.moveTo(this.radius + 3, 0);
+    ctx.lineTo(-this.radius + 2, -this.radius + 2);
+    ctx.lineTo(-this.radius + 6, 0);
+    ctx.lineTo(-this.radius + 2, this.radius - 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Visor core
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#e0f2fe";
+    ctx.beginPath();
+    ctx.arc(3, 0, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}

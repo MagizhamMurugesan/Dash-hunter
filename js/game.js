@@ -1,4 +1,5 @@
 import { LevelOneArena } from "./arena.js";
+import { Player } from "./player.js";
 
 export const GAME_STATES = {
   MENU: "MENU",
@@ -23,38 +24,17 @@ export class DashHunterGame {
     this.lastTime = 0;
     this.spawnTimer = 0;
 
-    this.player = this.createPlayer();
+    this.player = new Player(this.arena.bounds);
     this.targets = [];
     this.particles = [];
-    this.trail = [];
-  }
-
-  createPlayer() {
-    const { left, right, top, bottom } = this.arena.bounds;
-    return {
-      x: (left + right) / 2,
-      y: (top + bottom) / 2,
-      radius: 14,
-      speed: 260,
-      dashSpeed: 760,
-      dashDuration: 0.16,
-      dashCooldown: 0.8,
-      dashTimer: 0,
-      cooldownTimer: 0,
-      vx: 0,
-      vy: 0,
-      facingX: 1,
-      facingY: 0,
-    };
   }
 
   reset() {
     this.score = 0;
     this.spawnTimer = 0;
-    this.player = this.createPlayer();
+    this.player = new Player(this.arena.bounds);
     this.targets = [];
     this.particles = [];
-    this.trail = [];
     this.spawnTarget();
     this.spawnTarget();
     this.syncHud();
@@ -102,59 +82,10 @@ export class DashHunterGame {
       return;
     }
 
-    this.updatePlayer(dt);
+    this.player.update(dt, this.input);
     this.updateTargets(dt);
     this.updateParticles(dt);
     this.syncHud();
-  }
-
-  updatePlayer(dt) {
-    const p = this.player;
-    let moveX = 0;
-    let moveY = 0;
-
-    if (this.input.isDown("KeyW") || this.input.isDown("ArrowUp")) moveY -= 1;
-    if (this.input.isDown("KeyS") || this.input.isDown("ArrowDown")) moveY += 1;
-    if (this.input.isDown("KeyA") || this.input.isDown("ArrowLeft")) moveX -= 1;
-    if (this.input.isDown("KeyD") || this.input.isDown("ArrowRight")) moveX += 1;
-
-    const length = Math.hypot(moveX, moveY);
-    if (length > 0) {
-      moveX /= length;
-      moveY /= length;
-      p.facingX = moveX;
-      p.facingY = moveY;
-    }
-
-    if (p.cooldownTimer > 0) {
-      p.cooldownTimer = Math.max(0, p.cooldownTimer - dt);
-    }
-
-    if (this.input.wasPressed("Space") && p.cooldownTimer === 0 && p.dashTimer === 0) {
-      p.dashTimer = p.dashDuration;
-      p.cooldownTimer = p.dashCooldown;
-    }
-
-    if (p.dashTimer > 0) {
-      p.dashTimer = Math.max(0, p.dashTimer - dt);
-      p.vx = p.facingX * p.dashSpeed;
-      p.vy = p.facingY * p.dashSpeed;
-      this.trail.push({ x: p.x, y: p.y, alpha: 0.7 });
-    } else {
-      p.vx = moveX * p.speed;
-      p.vy = moveY * p.speed;
-    }
-
-    const { left, right, top, bottom } = this.arena.bounds;
-    p.x = Math.max(left + p.radius, Math.min(right - p.radius, p.x + p.vx * dt));
-    p.y = Math.max(top + p.radius, Math.min(bottom - p.radius, p.y + p.vy * dt));
-
-    for (let i = this.trail.length - 1; i >= 0; i -= 1) {
-      this.trail[i].alpha -= dt * 3.5;
-      if (this.trail[i].alpha <= 0) {
-        this.trail.splice(i, 1);
-      }
-    }
   }
 
   spawnTarget() {
@@ -288,13 +219,6 @@ export class DashHunterGame {
   }
 
   drawEntities(ctx) {
-    for (const ghost of this.trail) {
-      ctx.fillStyle = `rgba(34, 211, 238, ${ghost.alpha * 0.45})`;
-      ctx.beginPath();
-      ctx.arc(ghost.x, ghost.y, this.player.radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
     for (const t of this.targets) {
       ctx.fillStyle = "#f43f5e";
       ctx.beginPath();
@@ -302,11 +226,7 @@ export class DashHunterGame {
       ctx.fill();
     }
 
-    const p = this.player;
-    ctx.fillStyle = p.dashTimer > 0 ? "#67e8f9" : "#22d3ee";
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    ctx.fill();
+    this.player.draw(ctx);
 
     for (const pt of this.particles) {
       ctx.fillStyle = pt.color;
